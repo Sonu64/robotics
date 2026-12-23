@@ -36,12 +36,12 @@ public:
 
 
 
+        // Making a client of the service is not enough, we have to construct a request and send it to the service, and then wait for the response. So 2 steps involved, first we create a request and then we send it to the service. The response will be handled in the callback function.
         while (!spawn_client_->wait_for_service(std::chrono::seconds(1))) {
             RCLCPP_WARN(this->get_logger(), "Spawn service not available, waiting again...");
             return;  // don't block forever inside a timer callback
         }
-        auto request = std::make_shared<turtlesim::srv::Spawn::Request>();
-
+        auto request = std::make_shared<turtlesim::srv::Spawn::Request>(); // if req is not ready, our client cant send it to the service, so we have to make sure that the request is ready before sending/requesting.
         request->x = x;
         request->y = y;
         request->theta = theta;
@@ -105,6 +105,8 @@ private:
                 response->success = false;  // indicate failure to catch the turtle
                 return;  // don't block forever inside a timer callback
             }
+
+            // Make a KILL request before sending it to the service.
             auto kill_request = std::make_shared<turtlesim::srv::Kill::Request>();
             kill_request->name = turtle_name_to_catch;
             auto kill_future = kill_client->async_send_request(kill_request);
